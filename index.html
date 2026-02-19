@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TypeInsight — Personality Discovery Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --gold-dim: rgba(201,168,76,0.15);
+    --text: #e8e4dc;
+    --text-dim: #8a8680;
+    --accent: #7b8cde;
+    --border: rgba(201,168,76,0.2);
+    --radius: 2px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 20%, rgba(201,168,76,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(123,140,222,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    padding: 48px 0 32px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0;
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .tagline {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+  }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* WELCOME */
+  .welcome {
+    padding: 80px 0 60px;
+    text-align: center;
+  }
+
+  .welcome h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(42px, 8vw, 72px);
+    font-weight: 300;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 24px;
+  }
+
+  .welcome h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .welcome p {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 2;
+    max-width: 480px;
+    margin: 0 auto 48px;
+    letter-spacing: 0.05em;
+  }
+
+  .divider {
+    width: 60px;
+    height: 1px;
+    background: var(--gold);
+    margin: 32px auto;
+    opacity: 0.4;
+  }
+
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 48px;
+    margin-bottom: 56px;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 36px;
+    font-weight: 300;
+    color: var(--gold);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* BUTTONS */
+  .btn-primary {
+    display: inline-block;
+    padding: 16px 48px;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+
+  .btn-primary:hover {
+    color: var(--bg);
+  }
+
+  .btn-primary:hover::before {
+    transform: translateX(0);
+  }
+
+  .btn-secondary {
+    display: inline-block;
+    padding: 12px 32px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* PROGRESS */
+  .progress-bar {
+    padding: 32px 0 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .progress-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .progress-count {
+    font-size: 11px;
+    color: var(--gold);
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+  }
+
+  .progress-track {
+    height: 1px;
+    background: var(--surface2);
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    transition: width 0.5s ease;
+  }
+
+  /* ASSESSMENT */
+  .assessment {
+    padding: 48px 0;
+  }
+
+  .phase-label {
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 300;
+    margin-bottom: 8px;
+  }
+
+  .section-desc {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.8;
+    margin-bottom: 48px;
+    letter-spacing: 0.05em;
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 40px;
+    margin-bottom: 24px;
+    transition: all 0.3s ease;
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .question-num {
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 0.3em;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .question-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 300;
+    line-height: 1.5;
+    color: var(--text);
+    margin-bottom: 32px;
+  }
+
+  .scale-container {
+    position: relative;
+  }
+
+  .scale-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .scale-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    max-width: 120px;
+  }
+
+  .scale-label:last-child {
+    text-align: right;
+  }
+
+  .scale-options {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .scale-btn {
+    flex: 1;
+    height: 40px;
+    background: var(--surface2);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .scale-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .scale-btn.selected {
+    background: var(--gold-dim);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .scale-btn.size-1 { height: 32px; }
+  .scale-btn.size-2 { height: 36px; }
+  .scale-btn.size-3 { height: 40px; }
+  .scale-btn.size-4 { height: 44px; }
+  .scale-btn.size-5 { height: 48px; }
+
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+  }
+
+  /* FUNNEL SECTION */
+  .funnel-intro {
+    padding: 48px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 32px;
+    text-align: center;
+  }
+
+  .type-trio {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin: 32px 0;
+  }
+
+  .type-chip {
+    padding: 8px 24px;
+    border: 1px solid var(--gold);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+  }
+
+  .type-chip.primary {
+    background: var(--gold-dim);
+    font-size: 28px;
+  }
+
+  /* RESULTS */
+  .results {
+    padding: 48px 0;
+  }
+
+  .result-hero {
+    text-align: center;
+    padding: 64px 48px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(201,168,76,0.06) 0%, transparent 70%);
+  }
+
+  .result-type {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(72px, 15vw, 120px);
+    font-weight: 300;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 8px;
+    position: relative;
+  }
+
+  .result-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--text-dim);
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .result-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 2;
+    max-width: 500px;
+    margin: 0 auto;
+    letter-spacing: 0.05em;
+    position: relative;
+  }
+
+  .trait-bars {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 40px;
+    margin-bottom: 24px;
+  }
+
+  .trait-bar-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .trait-bar-row {
+    margin-bottom: 24px;
+  }
+
+  .trait-bar-track {
+    height: 3px;
+    background: var(--surface2);
+    position: relative;
+    margin-bottom: 4px;
+  }
+
+  .trait-bar-fill {
+    height: 100%;
+    background: var(--gold);
+    transition: width 1s ease;
+  }
+
+  .trait-bar-value {
+    font-size: 10px;
+    color: var(--gold);
+    text-align: right;
+  }
+
+  .candidates-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .candidate-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    text-align: center;
+  }
+
+  .candidate-card.winner {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+  }
+
+  .candidate-type {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 300;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .candidate-score {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+  }
+
+  .confidence-bar {
+    height: 2px;
+    background: var(--surface2);
+    margin-top: 12px;
+  }
+
+  .confidence-fill {
+    height: 100%;
+    background: var(--gold);
+  }
+
+  /* UTILITY */
+  .text-center { text-align: center; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-24 { margin-top: 24px; }
+  .mt-48 { margin-top: 48px; }
+
+  .fade-enter {
+    animation: fadeIn 0.5s ease;
+  }
+
+  /* ORNAMENT */
+  .ornament {
+    color: var(--gold);
+    opacity: 0.3;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    display: block;
+    text-align: center;
+    margin: 16px 0;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 0;
+    text-align: center;
+    margin-top: 80px;
+  }
+
+  footer p {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .stats-row { gap: 24px; }
+    .question-card { padding: 24px; }
+    .candidates-row { grid-template-columns: 1fr; }
+    .type-trio { flex-direction: column; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="logo">TypeInsight</div>
+    <div class="tagline">Personality Discovery · Bridging Big Five & MBTI</div>
+  </header>
+
+  <!-- WELCOME SCREEN -->
+  <div class="screen active" id="screen-welcome">
+    <div class="welcome">
+      <div class="phase-label">Begin Your Assessment</div>
+      <h1>Discover Your<br><em>True Type</em></h1>
+      <p>A two-phase psychometric assessment that combines the precision of the Big Five personality model with the archetypal depth of MBTI to identify your most accurate personality type.</p>
+      <div class="divider"></div>
+      <div class="stats-row">
+        <div class="stat">
+          <span class="stat-num">2</span>
+          <span class="stat-label">Phases</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">~8</span>
+          <span class="stat-label">Minutes</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">16</span>
+          <span class="stat-label">Types</span>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="startAssessment()">Begin Assessment</button>
+      <div class="ornament">✦</div>
+      <p style="font-size:11px; color:var(--text-dim); margin-top:16px;">Phase One identifies your Big Five profile. Phase Two refines your exact type.</p>
+    </div>
+  </div>
+
+  <!-- BIG FIVE SCREEN -->
+  <div class="screen" id="screen-bigfive">
+    <div class="assessment">
+      <div class="phase-label">Phase One · Big Five Assessment</div>
+      <div class="section-title">Personality Dimensions</div>
+      <div class="section-desc">For each statement, indicate how accurately it describes you on a scale from 1 (strongly disagree) to 5 (strongly agree). Answer instinctively — your first response is usually most accurate.</div>
+
+      <div class="progress-bar">
+        <div class="progress-header">
+          <span class="progress-label">Progress</span>
+          <span class="progress-count" id="bf-progress-text">0 / 20</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="bf-progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:40px;" id="bf-questions-container"></div>
+
+      <div class="nav-row">
+        <button class="btn-secondary" onclick="goBack('screen-welcome')">← Back</button>
+        <button class="btn-primary" id="btn-bf-next" onclick="submitBigFive()" disabled>Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FUNNEL INTRO SCREEN -->
+  <div class="screen" id="screen-funnel-intro">
+    <div class="assessment">
+      <div class="phase-label">Phase Two · Precision Funnelling</div>
+      <div class="funnel-intro">
+        <div class="phase-label">Your Big Five Profile Has Been Analysed</div>
+        <div class="section-title" style="margin-bottom:8px;">Three Candidate Types Identified</div>
+        <p style="font-size:11px; color:var(--text-dim); line-height:2; max-width:400px; margin:0 auto 24px;">Based on your Big Five scores, your personality most closely aligns with these three types. A short set of targeted questions will now determine your exact match.</p>
+        <div class="type-trio" id="trio-display"></div>
+        <div class="ornament">✦</div>
+        <p style="font-size:10px; color:var(--text-dim); letter-spacing:0.1em; margin-bottom:24px;">The primary candidate has the closest statistical distance to your Big Five profile.</p>
+        <button class="btn-primary" onclick="startFunnel()">Begin Phase Two</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FUNNEL QUESTIONS SCREEN -->
+  <div class="screen" id="screen-funnel">
+    <div class="assessment">
+      <div class="phase-label">Phase Two · Precision Funnelling</div>
+      <div class="section-title">Disambiguation Questions</div>
+      <div class="section-desc">These questions distinguish between your top candidate types. Choose the option that feels most natural to you — not how you think you should be.</div>
+
+      <div class="progress-bar">
+        <div class="progress-header">
+          <span class="progress-label">Refinement Progress</span>
+          <span class="progress-count" id="fq-progress-text">0 / 5</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="fq-progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:40px;" id="fq-questions-container"></div>
+
+      <div class="nav-row">
+        <button class="btn-secondary" onclick="goBack('screen-funnel-intro')">← Back</button>
+        <button class="btn-primary" id="btn-fq-next" onclick="submitFunnel()" disabled>View Results →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div class="screen" id="screen-results">
+    <div class="results">
+      <div class="phase-label text-center">Assessment Complete</div>
+
+      <div class="result-hero fade-enter">
+        <div class="result-type" id="result-type"></div>
+        <div class="result-name" id="result-name"></div>
+        <div class="divider"></div>
+        <div class="result-desc" id="result-desc"></div>
+      </div>
+
+      <div class="candidates-row" id="candidates-row"></div>
+
+      <div class="trait-bars">
+        <div style="font-size:11px; color:var(--gold); letter-spacing:0.3em; margin-bottom:32px; text-transform:uppercase;">Your Big Five Profile</div>
+        <div id="trait-bars-content"></div>
+      </div>
+
+      <div style="text-align:center; padding:32px 0;">
+        <button class="btn-primary" onclick="restartAssessment()">Retake Assessment</button>
+        <p style="font-size:10px; color:var(--text-dim); margin-top:16px; letter-spacing:0.1em;">Your results are not stored. Refresh or retake for a new session.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>TypeInsight · Psychometric Assessment Tool · Research Edition</p>
+    <p style="margin-top:8px;">Based on empirical Big Five–MBTI mapping research · 132-participant validation dataset</p>
+  </footer>
+
+</div>
+
+<script>
+// ============================================================
+// DATA: MBTI TYPE PROFILES (mean Big Five scores from dataset)
+// Keys: O=Openness, C=Conscientiousness, E=Extraversion, A=Agreeableness, N=Neuroticism
+// ============================================================
+const TYPE_PROFILES = {
+  ISTJ: { O:63, C:65, E:44, A:71, N:62,
+    name: "The Inspector", desc: "Methodical, reliable, and duty-driven. You bring structure and discipline to everything you do, honouring commitments and maintaining high standards through careful attention to detail." },
+  ISTP: { O:65, C:62, E:52, A:74, N:67,
+    name: "The Craftsman", desc: "A pragmatic troubleshooter who thinks in systems and acts with precision. You observe more than you speak, and when you act, it is with economy and effectiveness." },
+  ESTJ: { O:67, C:71, E:63, A:76, N:60,
+    name: "The Director", desc: "A natural organiser and leader who believes in clear standards and accountability. You bring order to complexity and take responsibility for outcomes seriously." },
+  ESTP: { O:70, C:68, E:54, A:75, N:50,
+    name: "The Entrepreneur", desc: "Action-oriented and perceptive, you read situations quickly and respond with decisive energy. You thrive in fast-moving environments where results matter more than protocol." },
+  INTJ: { O:72, C:63, E:50, A:79, N:69,
+    name: "The Architect", desc: "A strategic visionary who turns abstract insight into long-term plans. You are self-directed, exacting, and driven by the pursuit of mastery and systems thinking." },
+  INTP: { O:79, C:54, E:35, A:85, N:70,
+    name: "The Logician", desc: "A relentless analyser who loves dissecting ideas to their foundations. You are drawn to complex theories and seek precision in thought above all else." },
+  ENTJ: { O:67, C:71, E:75, A:92, N:38,
+    name: "The Commander", desc: "Bold, strategic, and driven to lead. You see inefficiency as a personal challenge and bring decisive vision to every enterprise you undertake." },
+  ENTP: { O:88, C:75, E:75, A:88, N:88,
+    name: "The Debater", desc: "A quick-witted provocateur who delights in intellectual challenge. You generate ideas rapidly, enjoy playing devil's advocate, and resist being boxed in by convention." },
+  ISFP: { O:41, C:50, E:35, A:63, N:79,
+    name: "The Adventurer", desc: "Sensitive, present-focused, and deeply values-driven. You express yourself through action rather than words and have a quiet but profound sense of personal authenticity." },
+  INFP: { O:88, C:38, E:38, A:100, N:88,
+    name: "The Mediator", desc: "An idealistic soul guided by deep personal values. You seek meaning in everything and are driven by a quiet but fierce commitment to making the world more humane." },
+  ESFP: { O:67, C:50, E:67, A:83, N:80,
+    name: "The Performer", desc: "Spontaneous, warm, and energising. You bring life to every room you enter and have a natural gift for making people feel seen and celebrated." },
+  ESFJ: { O:71, C:88, E:75, A:88, N:67,
+    name: "The Caretaker", desc: "Devoted, organised, and deeply attuned to the needs of others. You create harmony through care, loyalty, and an innate ability to bring people together." },
+  ISFJ: { O:69, C:75, E:44, A:88, N:88,
+    name: "The Protector", desc: "Quietly steadfast and deeply loyal. You work behind the scenes to ensure the wellbeing of those you care about, combining warmth with meticulous attention to detail." },
+  ENFP: { O:63, C:63, E:63, A:75, N:75,
+    name: "The Campaigner", desc: "Enthusiastic, imaginative, and deeply human. You see possibilities where others see walls and bring infectious energy to every connection and creative pursuit." },
+  INFJ: { O:70, C:62, E:38, A:82, N:72,
+    name: "The Advocate", desc: "A rare combination of vision and empathy. You see deeply into patterns and people, motivated by an unwavering commitment to meaningful purpose." },
+  ENFJ: { O:68, C:70, E:68, A:90, N:58,
+    name: "The Protagonist", desc: "Charismatic, empathetic, and driven to inspire. You naturally draw out the best in others and are moved by a profound sense of social responsibility." }
+};
+
+// ============================================================
+// BIG FIVE QUESTIONS (4 per dimension = 20 total)
+// Each question has: text, dimension (O/C/E/A/N), reversed(bool)
+// ============================================================
+const BF_QUESTIONS = [
+  // OPENNESS (O)
+  { text: "I enjoy exploring abstract ideas and theoretical concepts.", dim:'O', rev:false },
+  { text: "I have a vivid imagination and enjoy creative thinking.", dim:'O', rev:false },
+  { text: "I prefer familiar routines over new experiences.", dim:'O', rev:true },
+  { text: "I am curious about many different things.", dim:'O', rev:false },
+
+  // CONSCIENTIOUSNESS (C)
+  { text: "I like to have a clear plan before I start a task.", dim:'C', rev:false },
+  { text: "I am thorough and pay careful attention to detail.", dim:'C', rev:false },
+  { text: "I find it difficult to stick to a schedule or routine.", dim:'C', rev:true },
+  { text: "I complete tasks on time and follow through on commitments.", dim:'C', rev:false },
+
+  // EXTRAVERSION (E)
+  { text: "I feel energised when spending time with large groups of people.", dim:'E', rev:false },
+  { text: "I enjoy being the centre of attention in social situations.", dim:'E', rev:false },
+  { text: "I prefer spending quiet time alone rather than at social events.", dim:'E', rev:true },
+  { text: "I am talkative and find it easy to start conversations.", dim:'E', rev:false },
+
+  // AGREEABLENESS (A)
+  { text: "I am genuinely concerned about the wellbeing of others.", dim:'A', rev:false },
+  { text: "I find it easy to empathise with people in difficult situations.", dim:'A', rev:false },
+  { text: "I tend to be competitive rather than cooperative.", dim:'A', rev:true },
+  { text: "I try to be considerate and kind to almost everyone I meet.", dim:'A', rev:false },
+
+  // NEUROTICISM (N)
+  { text: "I get stressed or anxious quite easily.", dim:'N', rev:false },
+  { text: "My mood can change quite quickly depending on circumstances.", dim:'N', rev:false },
+  { text: "I remain calm under pressure and rarely feel overwhelmed.", dim:'N', rev:true },
+  { text: "I sometimes feel nervous, sad, or worried without a clear reason.", dim:'N', rev:false }
+];
+
+// ============================================================
+// FUNNEL QUESTION SETS (by type pairs)
+// ============================================================
+const FUNNEL_SETS = {
+  // S vs N
+  'SN': [
+    { text: "When facing a complex problem, I tend to:", a: "Break it down into concrete, testable steps", b: "Look for underlying patterns and long-term implications", favours: 'N' },
+    { text: "I learn best through:", a: "Hands-on experimentation and direct experience", b: "Theoretical frameworks and conceptual understanding", favours: 'N' },
+    { text: "When planning a project, I focus primarily on:", a: "The practical immediate steps needed right now", b: "The broader strategic vision months or years ahead", favours: 'N' },
+    { text: "I am more energised by:", a: "Solving immediate, tangible challenges", b: "Developing comprehensive long-term strategies", favours: 'N' },
+    { text: "In decision-making, I trust:", a: "Concrete evidence and proven past experience", b: "Theoretical models and future possibilities", favours: 'N' }
+  ],
+  // J vs P
+  'JP': [
+    { text: "Before starting work, I prefer:", a: "Having a clear plan and structure in place", b: "Keeping my options open and adapting as I go", favours: 'P' },
+    { text: "When unexpected issues arise, I tend to:", a: "Implement established procedures and protocols", b: "Troubleshoot flexibly based on what's actually happening", favours: 'P' },
+    { text: "I find greater satisfaction in:", a: "Completing tasks systematically and checking them off", b: "Solving emergent problems as they arise", favours: 'P' },
+    { text: "In my work, I am more focused on:", a: "Maintaining reliable systems and consistent processes", b: "Finding clever tactical solutions to new problems", favours: 'P' },
+    { text: "I prefer:", a: "Predictability, order, and clear expectations", b: "Spontaneity, responsiveness, and flexibility", favours: 'P' }
+  ],
+  // T vs F
+  'TF': [
+    { text: "When making difficult decisions, I primarily rely on:", a: "Logic, objective analysis, and consistent principles", b: "Personal values and how the decision affects people", favours: 'F' },
+    { text: "In conflict situations, I tend to:", a: "Focus on finding the most logical and fair solution", b: "Focus on restoring harmony and understanding feelings", favours: 'F' },
+    { text: "I am more likely to be persuaded by:", a: "A well-reasoned, evidence-based argument", b: "A compelling personal story or emotional appeal", favours: 'F' },
+    { text: "When giving feedback, I prioritise:", a: "Accuracy and honesty, even if uncomfortable", b: "Sensitivity to how the person will feel receiving it", favours: 'F' },
+    { text: "I feel more respected when others:", a: "Acknowledge my competence and logical thinking", b: "Show they care about me as a person", favours: 'F' }
+  ],
+  // E vs I
+  'EI': [
+    { text: "After a long social event, I usually feel:", a: "Energised and ready for more", b: "Drained and in need of quiet time alone", favours: 'I' },
+    { text: "I prefer to process my thoughts:", a: "Out loud, with others, talking things through", b: "Internally, before sharing with anyone", favours: 'I' },
+    { text: "In a group meeting, I tend to:", a: "Speak up readily and think on my feet", b: "Listen carefully and contribute when I have something considered to say", favours: 'I' },
+    { text: "I find it:", a: "Easy to meet new people and strike up conversation", b: "More comfortable with a small circle of close relationships", favours: 'I' },
+    { text: "My energy is typically restored by:", a: "Social interaction and being around people", b: "Solitude, reflection, and personal space", favours: 'I' }
+  ]
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let bfAnswers = {};
+let fqAnswers = {};
+let bfScores = {};
+let topThree = [];
+let funnelQuestions = [];
+let funnelPair = '';
+let currentScreen = 'welcome';
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  currentScreen = id;
+}
+
+function goBack(screenId) {
+  const id = screenId.replace('screen-', '');
+  showScreen(id);
+}
+
+// ============================================================
+// BUILD BIG FIVE QUESTIONS
+// ============================================================
+function buildBigFiveQuestions() {
+  const container = document.getElementById('bf-questions-container');
+  container.innerHTML = '';
+  BF_QUESTIONS.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.innerHTML = `
+      <span class="question-num">QUESTION ${String(i+1).padStart(2,'0')} / 20</span>
+      <div class="question-text">${q.text}</div>
+      <div class="scale-container">
+        <div class="scale-labels">
+          <span class="scale-label">Strongly Disagree</span>
+          <span class="scale-label">Strongly Agree</span>
+        </div>
+        <div class="scale-options" id="bf-scale-${i}">
+          ${[1,2,3,4,5].map(v => `
+            <button class="scale-btn size-${v}" onclick="selectBF(${i}, ${v})" id="bf-btn-${i}-${v}">${v}</button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function selectBF(qIdx, value) {
+  bfAnswers[qIdx] = value;
+  // Update UI
+  for (let v = 1; v <= 5; v++) {
+    const btn = document.getElementById(`bf-btn-${qIdx}-${v}`);
+    if (btn) btn.classList.toggle('selected', v === value);
+  }
+  updateBFProgress();
+}
+
+function updateBFProgress() {
+  const answered = Object.keys(bfAnswers).length;
+  const total = BF_QUESTIONS.length;
+  document.getElementById('bf-progress-text').textContent = `${answered} / ${total}`;
+  document.getElementById('bf-progress-fill').style.width = `${(answered/total)*100}%`;
+  document.getElementById('btn-bf-next').disabled = answered < total;
+}
+
+// ============================================================
+// CALCULATE BIG FIVE SCORES
+// ============================================================
+function calculateBigFive() {
+  const dims = { O:[], C:[], E:[], A:[], N:[] };
+  BF_QUESTIONS.forEach((q, i) => {
+    let val = bfAnswers[i];
+    if (q.rev) val = 6 - val; // reverse scoring
+    dims[q.dim].push(val);
+  });
+  // Convert to 0-100 percentage
+  Object.keys(dims).forEach(d => {
+    const avg = dims[d].reduce((a,b)=>a+b,0) / dims[d].length;
+    bfScores[d] = Math.round(((avg - 1) / 4) * 100);
+  });
+}
+
+// ============================================================
+// FIND TOP THREE MBTI TYPES (Euclidean distance)
+// ============================================================
+function findTopThree() {
+  const distances = Object.entries(TYPE_PROFILES).map(([type, profile]) => {
+    const dist = Math.sqrt(
+      Math.pow(bfScores.O - profile.O, 2) +
+      Math.pow(bfScores.C - profile.C, 2) +
+      Math.pow(bfScores.E - profile.E, 2) +
+      Math.pow(bfScores.A - profile.A, 2) +
+      Math.pow(bfScores.N - profile.N, 2)
+    );
+    return { type, dist };
+  });
+  distances.sort((a,b) => a.dist - b.dist);
+  topThree = distances.slice(0, 3);
+}
+
+// ============================================================
+// DETERMINE FUNNEL PAIR
+// ============================================================
+function determineFunnelPair() {
+  const t1 = topThree[0].type;
+  const t2 = topThree[1].type;
+  // Check what differs between top two types
+  const checkPair = (a, b, pos) => a[pos] !== b[pos];
+  if (checkPair(t1, t2, 1)) return 'EI'; // E/I at position 0
+  if (checkPair(t1, t2, 2)) return 'SN'; // S/N at position 1
+  if (checkPair(t1, t2, 3)) return 'TF'; // T/F at position 2
+  if (checkPair(t1, t2, 4)) return 'JP'; // J/P at position 3 (MBTI is 4 chars, index 0-3)
+  return 'JP'; // default
+}
+
+// ============================================================
+// SUBMIT BIG FIVE
+// ============================================================
+function submitBigFive() {
+  if (Object.keys(bfAnswers).length < BF_QUESTIONS.length) return;
+  calculateBigFive();
+  findTopThree();
+  funnelPair = determineFunnelPair();
+  funnelQuestions = FUNNEL_SETS[funnelPair];
+  // Display trio
+  const trioEl = document.getElementById('trio-display');
+  trioEl.innerHTML = topThree.map((t, i) => `
+    <div class="type-chip ${i===0?'primary':''}">
+      ${t.type}
+      <div style="font-size:10px; color:var(--text-dim); margin-top:4px;">${i===0?'Primary':'Candidate'}</div>
+    </div>
+  `).join('');
+  showScreen('funnel-intro');
+}
+
+// ============================================================
+// BUILD FUNNEL QUESTIONS
+// ============================================================
+function startFunnel() {
+  buildFunnelQuestions();
+  showScreen('funnel');
+}
+
+function buildFunnelQuestions() {
+  const container = document.getElementById('fq-questions-container');
+  container.innerHTML = '';
+  funnelQuestions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.innerHTML = `
+      <span class="question-num">REFINEMENT ${String(i+1).padStart(2,'0')} / ${funnelQuestions.length}</span>
+      <div class="question-text">${q.text}</div>
+      <div style="display:flex; gap:16px; flex-direction:column; margin-top:8px;">
+        <button class="scale-btn" style="height:auto; padding:16px 24px; text-align:left; font-size:11px; line-height:1.6; letter-spacing:0.03em; justify-content:flex-start;" 
+          onclick="selectFQ(${i}, 'a')" id="fq-btn-${i}-a">
+          <span style="color:var(--gold); margin-right:12px;">A.</span> ${q.a}
+        </button>
+        <button class="scale-btn" style="height:auto; padding:16px 24px; text-align:left; font-size:11px; line-height:1.6; letter-spacing:0.03em; justify-content:flex-start;" 
+          onclick="selectFQ(${i}, 'b')" id="fq-btn-${i}-b">
+          <span style="color:var(--gold); margin-right:12px;">B.</span> ${q.b}
+        </button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function selectFQ(qIdx, choice) {
+  fqAnswers[qIdx] = choice;
+  ['a','b'].forEach(c => {
+    const btn = document.getElementById(`fq-btn-${qIdx}-${c}`);
+    if (btn) btn.classList.toggle('selected', c === choice);
+  });
+  updateFQProgress();
+}
+
+function updateFQProgress() {
+  const answered = Object.keys(fqAnswers).length;
+  const total = funnelQuestions.length;
+  document.getElementById('fq-progress-text').textContent = `${answered} / ${total}`;
+  document.getElementById('fq-progress-fill').style.width = `${(answered/total)*100}%`;
+  document.getElementById('btn-fq-next').disabled = answered < total;
+}
+
+// ============================================================
+// SUBMIT FUNNEL & DETERMINE FINAL TYPE
+// ============================================================
+function submitFunnel() {
+  if (Object.keys(fqAnswers).length < funnelQuestions.length) return;
+
+  // Count B answers (B favours the second option)
+  let bCount = 0;
+  Object.values(fqAnswers).forEach(v => { if (v === 'b') bCount++; });
+  const bRatio = bCount / funnelQuestions.length;
+
+  let finalType;
+  const t1 = topThree[0].type;
+  const t2 = topThree[1].type;
+
+  // Determine which type the funnel favours
+  if (bRatio >= 0.5) {
+    // B answers favour 'N', 'P', 'F', or 'I' depending on pair
+    finalType = t2;
+  } else {
+    finalType = t1;
+  }
+
+  // Confidence scores
+  const maxDist = topThree[2].dist;
+  const c1 = Math.max(0, Math.round(100 - (topThree[0].dist / maxDist * 100) * 0.6));
+  const c2 = Math.max(0, Math.round(100 - (topThree[1].dist / maxDist * 100) * 0.75));
+  const c3 = Math.max(0, Math.round(100 - (topThree[2].dist / maxDist * 100)));
+
+  showResults(finalType, [
+    { type: topThree[0].type, confidence: c1 },
+    { type: topThree[1].type, confidence: c2 },
+    { type: topThree[2].type, confidence: c3 }
+  ]);
+}
+
+// ============================================================
+// SHOW RESULTS
+// ============================================================
+function showResults(finalType, candidates) {
+  const profile = TYPE_PROFILES[finalType];
+
+  document.getElementById('result-type').textContent = finalType;
+  document.getElementById('result-name').textContent = profile.name;
+  document.getElementById('result-desc').textContent = profile.desc;
+
+  // Candidates
+  const candidatesEl = document.getElementById('candidates-row');
+  candidatesEl.innerHTML = candidates.map(c => `
+    <div class="candidate-card ${c.type === finalType ? 'winner' : ''}">
+      <div class="candidate-type">${c.type}</div>
+      <div class="candidate-score">${TYPE_PROFILES[c.type].name}</div>
+      <div class="confidence-bar">
+        <div class="confidence-fill" style="width:${c.confidence}%"></div>
+      </div>
+      <div style="font-size:10px; color:var(--gold); margin-top:6px; letter-spacing:0.1em;">${c.confidence}% match</div>
+    </div>
+  `).join('');
+
+  // Trait bars
+  const dimNames = { O:'Openness', C:'Conscientiousness', E:'Extraversion', A:'Agreeableness', N:'Neuroticism' };
+  const traitBarsEl = document.getElementById('trait-bars-content');
+  traitBarsEl.innerHTML = Object.entries(bfScores).map(([dim, score]) => `
+    <div class="trait-bar-row">
+      <div class="trait-bar-label">${dimNames[dim]}</div>
+      <div class="trait-bar-track">
+        <div class="trait-bar-fill" style="width:${score}%"></div>
+      </div>
+      <div class="trait-bar-value">${score}%</div>
+    </div>
+  `).join('');
+
+  showScreen('results');
+
+  // Animate bars after slight delay
+  setTimeout(() => {
+    document.querySelectorAll('.trait-bar-fill').forEach(bar => {
+      const w = bar.style.width;
+      bar.style.width = '0%';
+      setTimeout(() => { bar.style.width = w; }, 100);
+    });
+  }, 300);
+}
+
+// ============================================================
+// START / RESTART
+// ============================================================
+function startAssessment() {
+  bfAnswers = {};
+  fqAnswers = {};
+  bfScores = {};
+  topThree = [];
+  funnelQuestions = [];
+  buildBigFiveQuestions();
+  updateBFProgress();
+  showScreen('bigfive');
+}
+
+function restartAssessment() {
+  bfAnswers = {};
+  fqAnswers = {};
+  bfScores = {};
+  topThree = [];
+  funnelQuestions = [];
+  funnelPair = '';
+  showScreen('welcome');
+}
+</script>
+</body>
+</html>
