@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Psychometric Assessment Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+    @media print {
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect } = React;
+
+const TOOL_DATA = {
+  bigFiveQuestions: [
+    {
+      id: "openness", label: "Openness",
+      questions: [
+        { id: "o1", text: "I have a vivid imagination and enjoy exploring abstract ideas.", reverse: false },
+        { id: "o2", text: "I prefer routine and familiar situations over new experiences.", reverse: true },
+        { id: "o3", text: "I enjoy art, music, and creative expression.", reverse: false },
+        { id: "o4", text: "I am curious about many different things.", reverse: false },
+        { id: "o5", text: "I find philosophical discussions uninteresting.", reverse: true },
+        { id: "o6", text: "I enjoy thinking about complex problems and ideas.", reverse: false },
+        { id: "o7", text: "I prefer practical work to creative work.", reverse: true },
+        { id: "o8", text: "I am open to trying new and different things.", reverse: false },
+      ]
+    },
+    {
+      id: "conscientiousness", label: "Conscientiousness",
+      questions: [
+        { id: "c1", text: "I am always prepared and organised before starting a task.", reverse: false },
+        { id: "c2", text: "I often leave tasks unfinished.", reverse: true },
+        { id: "c3", text: "I pay attention to details and follow through on plans.", reverse: false },
+        { id: "c4", text: "I tend to be disorganised or messy.", reverse: true },
+        { id: "c5", text: "I set clear goals and work toward them systematically.", reverse: false },
+        { id: "c6", text: "I procrastinate on important tasks.", reverse: true },
+        { id: "c7", text: "I follow rules and schedules even when no one is watching.", reverse: false },
+        { id: "c8", text: "I am reliable and can be counted on to fulfil commitments.", reverse: false },
+      ]
+    },
+    {
+      id: "extraversion", label: "Extraversion",
+      questions: [
+        { id: "e1", text: "I feel energised after spending time with a group of people.", reverse: false },
+        { id: "e2", text: "I prefer spending time alone rather than in social settings.", reverse: true },
+        { id: "e3", text: "I am talkative and enjoy starting conversations.", reverse: false },
+        { id: "e4", text: "I tend to keep to myself and avoid drawing attention.", reverse: true },
+        { id: "e5", text: "I enjoy being the centre of attention in social situations.", reverse: false },
+        { id: "e6", text: "I feel drained after attending parties or social events.", reverse: true },
+        { id: "e7", text: "I am enthusiastic, outgoing, and full of energy.", reverse: false },
+        { id: "e8", text: "I initiate conversations and enjoy meeting new people.", reverse: false },
+      ]
+    },
+    {
+      id: "agreeableness", label: "Agreeableness",
+      questions: [
+        { id: "a1", text: "I feel genuine concern for others' wellbeing.", reverse: false },
+        { id: "a2", text: "I can be critical and argumentative with others.", reverse: true },
+        { id: "a3", text: "I am cooperative and try to avoid conflict.", reverse: false },
+        { id: "a4", text: "I tend to find fault in others easily.", reverse: true },
+        { id: "a5", text: "I am considerate and kind to most people I meet.", reverse: false },
+        { id: "a6", text: "I am willing to help others, even at a cost to myself.", reverse: false },
+        { id: "a7", text: "I sometimes manipulate others to get what I want.", reverse: true },
+        { id: "a8", text: "I believe in treating people fairly and with respect.", reverse: false },
+      ]
+    },
+    {
+      id: "neuroticism", label: "Neuroticism",
+      questions: [
+        { id: "n1", text: "I worry about things frequently.", reverse: false },
+        { id: "n2", text: "I remain calm under pressure without feeling anxious.", reverse: true },
+        { id: "n3", text: "I experience mood swings or emotional ups and downs.", reverse: false },
+        { id: "n4", text: "I rarely feel sad or depressed.", reverse: true },
+        { id: "n5", text: "I get stressed out easily.", reverse: false },
+        { id: "n6", text: "I am emotionally stable and not easily upset.", reverse: true },
+        { id: "n7", text: "I feel anxious or nervous in uncertain situations.", reverse: false },
+        { id: "n8", text: "I handle setbacks and disappointments well.", reverse: true },
+      ]
+    }
+  ],
+  typeProfiles: {
+    ISTJ: { openness: 63.0, conscientiousness: 65.0, extraversion: 44.0, agreeableness: 71.0, neuroticism: 62.0 },
+    ISTP: { openness: 65.0, conscientiousness: 59.0, extraversion: 50.0, agreeableness: 71.0, neuroticism: 66.0 },
+    ISFJ: { openness: 69.0, conscientiousness: 75.5, extraversion: 44.0, agreeableness: 81.5, neuroticism: 87.5 },
+    ISFP: { openness: 51.0, conscientiousness: 50.3, extraversion: 34.5, agreeableness: 62.8, neuroticism: 78.8 },
+    INFP: { openness: 88.0, conscientiousness: 38.0, extraversion: 38.0, agreeableness: 100.0, neuroticism: 88.0 },
+    INTJ: { openness: 69.0, conscientiousness: 63.0, extraversion: 50.3, agreeableness: 78.5, neuroticism: 69.0 },
+    INTP: { openness: 75.2, conscientiousness: 50.2, extraversion: 35.0, agreeableness: 81.0, neuroticism: 70.4 },
+    ESTJ: { openness: 65.3, conscientiousness: 70.5, extraversion: 63.1, agreeableness: 76.6, neuroticism: 56.7 },
+    ESTP: { openness: 67.7, conscientiousness: 69.0, extraversion: 53.0, agreeableness: 74.4, neuroticism: 49.7 },
+    ESFJ: { openness: 71.0, conscientiousness: 87.7, extraversion: 75.0, agreeableness: 87.7, neuroticism: 67.0 },
+    ESFP: { openness: 67.0, conscientiousness: 50.3, extraversion: 67.0, agreeableness: 83.5, neuroticism: 79.7 },
+    ENTJ: { openness: 67.0, conscientiousness: 71.0, extraversion: 75.3, agreeableness: 92.0, neuroticism: 37.7 },
+    ENTP: { openness: 88.0, conscientiousness: 75.0, extraversion: 75.0, agreeableness: 88.0, neuroticism: 88.0 },
+    ENFP: { openness: 63.0, conscientiousness: 63.0, extraversion: 63.0, agreeableness: 75.0, neuroticism: 75.0 },
+    INFJ: { openness: 75.0, conscientiousness: 75.0, extraversion: 38.0, agreeableness: 88.0, neuroticism: 63.0 },
+    ENFJ: { openness: 75.0, conscientiousness: 75.0, extraversion: 75.0, agreeableness: 88.0, neuroticism: 50.0 },
+  },
+  funnelQuestions: {
+    "ISTP-INTJ": {
+      title: "ISTP vs INTJ", description: "Distinguishing Sensing from Intuition",
+      questions: [
+        { text: "When solving a complex problem, you naturally:", a: "Break it into concrete steps and test each part immediately", b: "Step back to identify underlying patterns and long-term implications", typeA: "ISTP", typeB: "INTJ" },
+        { text: "Your preferred way of learning is:", a: "Hands-on experimentation — you need to actually do things to understand them", b: "Conceptual study — you prefer to understand principles before applying them", typeA: "ISTP", typeB: "INTJ" },
+        { text: "In unpredictable situations, you:", a: "Adapt quickly by reading what's happening in real time", b: "Feel unsettled until you've figured out the deeper issue beneath the surface", typeA: "ISTP", typeB: "INTJ" },
+        { text: "Your ideal work environment:", a: "Has immediate, practical challenges and direct feedback", b: "Allows you to focus on one long-term strategic goal or vision", typeA: "ISTP", typeB: "INTJ" },
+        { text: "When you're good at something, it's because:", a: "You've practiced it and built strong technical or physical skills", b: "You understood the underlying logic or system that drives it", typeA: "ISTP", typeB: "INTJ" },
+      ]
+    },
+    "ISTJ-ISTP": {
+      title: "ISTJ vs ISTP", description: "Distinguishing Judging from Perceiving",
+      questions: [
+        { text: "Your approach to deadlines and plans:", a: "You plan ahead and feel stressed if things are disorganised or unconfirmed", b: "You work better with flexibility and adjust until the last moment", typeA: "ISTJ", typeB: "ISTP" },
+        { text: "When managing a project:", a: "You create a detailed plan upfront and stick to it unless absolutely necessary to change", b: "You prefer adapting the plan as new information emerges", typeA: "ISTJ", typeB: "ISTP" },
+        { text: "Rules and systems:", a: "Provide stability and clarity — you respect them and expect others to as well", b: "Are useful guidelines, but you'll break them if circumstances warrant", typeA: "ISTJ", typeB: "ISTP" },
+        { text: "When things go wrong, you:", a: "Feel frustrated that procedures weren't followed and resolve to prevent it next time", b: "Quickly troubleshoot the immediate problem without dwelling on the cause", typeA: "ISTJ", typeB: "ISTP" },
+        { text: "Your workspace is typically:", a: "Organised and structured — you know where everything is", b: "Functional but fluid — you find what you need when you need it", typeA: "ISTJ", typeB: "ISTP" },
+      ]
+    },
+    "ESTJ-ESTP": {
+      title: "ESTJ vs ESTP", description: "Distinguishing Judging from Perceiving",
+      questions: [
+        { text: "Your leadership style:", a: "Clear expectations, established procedures, and structured accountability", b: "Responsive and adaptive — adjusting approach based on what the situation demands", typeA: "ESTJ", typeB: "ESTP" },
+        { text: "Long-term planning:", a: "You're skilled at setting multi-year goals and tracking progress systematically", b: "You prefer shorter timescales and get restless with overly detailed long-term plans", typeA: "ESTJ", typeB: "ESTP" },
+        { text: "Commitments and responsibility:", a: "Are deeply important — you take them seriously and expect consistency from others", b: "Matter to you, but you're comfortable being flexible about how you fulfil them", typeA: "ESTJ", typeB: "ESTP" },
+        { text: "When in charge:", a: "You establish systems, delegate by role, and monitor performance consistently", b: "You focus on results and give people freedom in how they achieve them", typeA: "ESTJ", typeB: "ESTP" },
+        { text: "Tradition and established methods:", a: "You respect them because they've proven reliable over time", b: "You'll ignore tradition if there's a more efficient or effective way", typeA: "ESTJ", typeB: "ESTP" },
+      ]
+    },
+    "ISTJ-INTJ": {
+      title: "ISTJ vs INTJ", description: "Distinguishing Sensing from Intuition",
+      questions: [
+        { text: "How you make important decisions:", a: "You draw on past experience, precedent, and what has worked reliably before", b: "You consider future implications and underlying strategic principles", typeA: "ISTJ", typeB: "INTJ" },
+        { text: "Your professional strength lies in:", a: "Executing established procedures reliably and maintaining consistency over time", b: "Identifying what needs to change and designing new systems or strategies", typeA: "ISTJ", typeB: "INTJ" },
+        { text: "Details matter to you:", a: "Very much — you remember specifics and want accuracy in all things", b: "Only when they serve your larger vision or strategic objective", typeA: "ISTJ", typeB: "INTJ" },
+        { text: "When facing uncertainty:", a: "You prefer proven methods and feel uncomfortable departing from what works", b: "You're drawn to exploring possibilities and understanding underlying patterns", typeA: "ISTJ", typeB: "INTJ" },
+        { text: "Your natural role in teams:", a: "The reliable implementer who ensures things get done correctly and on time", b: "The strategist who sees where things should go and why they matter", typeA: "ISTJ", typeB: "INTJ" },
+      ]
+    },
+  }
+};
+
+const STAGES = { INTRO: "intro", REGISTER: "register", BIG_FIVE: "bigfive", RESULTS: "results", FUNNEL: "funnel", FINAL: "final" };
+const LIKERT = [
+  { value: 1, label: "Strongly\nDisagree" },
+  { value: 2, label: "Disagree" },
+  { value: 3, label: "Neutral" },
+  { value: 4, label: "Agree" },
+  { value: 5, label: "Strongly\nAgree" },
+];
+const ADMIN_USER = "admin";
+const ADMIN_PASS = "harmony2026";
+const STORAGE_PREFIX = "ppt:";
+
+function calcBigFiveScore(answers, dimension) {
+  const dim = TOOL_DATA.bigFiveQuestions.find(d => d.id === dimension);
+  if (!dim) return 0;
+  let total = 0, count = 0;
+  dim.questions.forEach(q => {
+    if (answers[q.id] !== undefined) {
+      const val = q.reverse ? (6 - answers[q.id]) : answers[q.id];
+      total += val; count++;
+    }
+  });
+  if (count === 0) return 0;
+  return Math.round(((total / count - 1) / 4) * 100);
+}
+
+function euclideanDistance(profile, scores) {
+  const dims = ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"];
+  return Math.sqrt(dims.reduce((sum, d) => sum + Math.pow((profile[d] - scores[d]), 2), 0));
+}
+
+function getTopThreeTypes(scores) {
+  return Object.entries(TOOL_DATA.typeProfiles)
+    .map(([type, profile]) => ({ type, distance: euclideanDistance(profile, scores) }))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, 3);
+}
+
+function getFunnelKey(types) {
+  const pairs = ["ISTP-INTJ", "ISTJ-ISTP", "ESTJ-ESTP", "ISTJ-INTJ"];
+  for (const pair of pairs) {
+    const [a, b] = pair.split("-");
+    if (types.includes(a) && types.includes(b)) return pair;
+  }
+  return null;
+}
+
+function buildCSV(participants) {
+  const headers = [
+    "ID", "Full Name", "Email",
+    "MBTI Type", "Openness %", "Conscientiousness %", "Extraversion %", "Agreeableness %", "Neuroticism %",
+    "Top 3 Types", "Date"
+  ];
+  const rows = participants.map((p, i) => [
+    i + 1,
+    p.info?.fullName || "",
+    p.info?.email || "",
+    p.mbtiType || "",
+    p.scores?.openness ?? "",
+    p.scores?.conscientiousness ?? "",
+    p.scores?.extraversion ?? "",
+    p.scores?.agreeableness ?? "",
+    p.scores?.neuroticism ?? "",
+    p.topTypes?.map(t => t.type).join(" | ") || "",
+    p.date || "",
+  ]);
+  return [headers, ...rows]
+    .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
+    .join("\n");
+}
+
+function App() {
+  const [stage, setStage] = useState(STAGES.INTRO);
+  const [userInfo, setUserInfo] = useState({ fullName: "", email: "" });
+  const [infoErrors, setInfoErrors] = useState({});
+  const [currentDimIndex, setCurrentDimIndex] = useState(0);
+  const [currentQIndex, setCurrentQIndex] = useState(0);
+  const [bigFiveAnswers, setBigFiveAnswers] = useState({});
+  const [bigFiveScores, setBigFiveScores] = useState(null);
+  const [topTypes, setTopTypes] = useState([]);
+  const [funnelKey, setFunnelKey] = useState(null);
+  const [funnelAnswers, setFunnelAnswers] = useState({});
+  const [currentFunnelQ, setCurrentFunnelQ] = useState(0);
+  const [finalType, setFinalType] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [adminAuthenticated, setAdminAuthenticated] = useState(false);
+  const [adminLoginInput, setAdminLoginInput] = useState({ user: "", pass: "" });
+  const [adminLoginError, setAdminLoginError] = useState("");
+  const [participants, setParticipants] = useState([]);
+  const [exportMsg, setExportMsg] = useState("");
+  const [printMode, setPrintMode] = useState(false);
+
+  // Helper: load ALL participants from storage (one key per participant)
+  const loadAllParticipants = async () => {
+    try {
+      const listResult = await (async () => {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(STORAGE_PREFIX)) keys.push(k);
+        }
+        return { keys };
+      })();
+      if (!listResult || !listResult.keys || listResult.keys.length === 0) {
+        setParticipants([]);
+        return;
+      }
+      const records = await Promise.all(
+        listResult.keys.map(async (key) => {
+          try {
+            const r = await (async () => ({ value: localStorage.getItem(key) }))();
+            return r && r.value ? JSON.parse(r.value) : null;
+          } catch (_) { return null; }
+        })
+      );
+      const valid = records
+        .filter(Boolean)
+        .sort((a, b) => (a.id || 0) - (b.id || 0));
+      setParticipants(valid);
+    } catch (e) {
+      setParticipants([]);
+    }
+  };
+
+  // Load on mount
+  useEffect(() => { loadAllParticipants(); }, []);
+
+  // Reload whenever admin dashboard is opened
+  useEffect(() => {
+    if (stage === "admin") loadAllParticipants();
+  }, [stage]);
+
+  const pushHistory = (state) => setHistory(h => [...h, state]);
+  const goBack = () => {
+    if (history.length === 0) return;
+    const prev = history[history.length - 1];
+    setHistory(h => h.slice(0, -1));
+    setStage(prev.stage);
+    setCurrentDimIndex(prev.currentDimIndex ?? 0);
+    setCurrentQIndex(prev.currentQIndex ?? 0);
+    setCurrentFunnelQ(prev.currentFunnelQ ?? 0);
+    if (prev.bigFiveAnswers !== undefined) setBigFiveAnswers(prev.bigFiveAnswers);
+    if (prev.funnelAnswers !== undefined) setFunnelAnswers(prev.funnelAnswers);
+  };
+
+  const dims = TOOL_DATA.bigFiveQuestions;
+  const currentDim = dims[currentDimIndex];
+  const currentQ = currentDim?.questions[currentQIndex];
+  const totalBFQuestions = dims.reduce((s, d) => s + d.questions.length, 0);
+  const answeredBFQuestions = Object.keys(bigFiveAnswers).length;
+  const bfProgress = Math.round((answeredBFQuestions / totalBFQuestions) * 100);
+
+  const handleBFAnswer = (value) => {
+    pushHistory({ stage, currentDimIndex, currentQIndex, bigFiveAnswers: { ...bigFiveAnswers } });
+    const newAnswers = { ...bigFiveAnswers, [currentQ.id]: value };
+    setBigFiveAnswers(newAnswers);
+    const nextQ = currentQIndex + 1;
+    if (nextQ < currentDim.questions.length) {
+      setCurrentQIndex(nextQ);
+    } else {
+      const nextDim = currentDimIndex + 1;
+      if (nextDim < dims.length) {
+        setCurrentDimIndex(nextDim); setCurrentQIndex(0);
+      } else {
+        const scores = {
+          openness: calcBigFiveScore(newAnswers, "openness"),
+          conscientiousness: calcBigFiveScore(newAnswers, "conscientiousness"),
+          extraversion: calcBigFiveScore(newAnswers, "extraversion"),
+          agreeableness: calcBigFiveScore(newAnswers, "agreeableness"),
+          neuroticism: calcBigFiveScore(newAnswers, "neuroticism"),
+        };
+        setBigFiveScores(scores);
+        const top3 = getTopThreeTypes(scores);
+        setTopTypes(top3);
+        const key = getFunnelKey(top3.map(t => t.type));
+        setFunnelKey(key);
+        setStage(STAGES.RESULTS);
+      }
+    }
+  };
+
+  const saveParticipantRecord = async (resolvedType, resolvedScores, resolvedTopTypes, resolvedInfo) => {
+    try {
+      const id = Date.now();
+      const key = STORAGE_PREFIX + id;
+      const record = {
+        id,
+        info: resolvedInfo,
+        mbtiType: resolvedType,
+        scores: resolvedScores,
+        topTypes: resolvedTopTypes,
+        date: new Date().toLocaleDateString(),
+      };
+      // Each participant gets their own key — no read-modify-write, no race conditions
+      await (async () => { localStorage.setItem(key, JSON.stringify(record)); })();
+      // Append to local state immediately so UI is responsive
+      setParticipants(prev => [...prev, record]);
+    } catch (e) {}
+  };
+
+  const handleFunnelAnswer = (choice) => {
+    pushHistory({ stage, currentFunnelQ, funnelAnswers: { ...funnelAnswers } });
+    const funnelData = TOOL_DATA.funnelQuestions[funnelKey];
+    const newAnswers = { ...funnelAnswers, [currentFunnelQ]: choice };
+    setFunnelAnswers(newAnswers);
+    const next = currentFunnelQ + 1;
+    if (next < funnelData.questions.length) {
+      setCurrentFunnelQ(next);
+    } else {
+      const aCount = Object.values(newAnswers).filter(v => v === "a").length;
+      const bCount = Object.values(newAnswers).filter(v => v === "b").length;
+      const q0 = funnelData.questions[0];
+      const resolvedType = aCount >= bCount ? q0.typeA : q0.typeB;
+      setFinalType(resolvedType);
+      setStage(STAGES.FINAL);
+      // Save immediately with all values in hand — no useEffect, no stale closure
+      saveParticipantRecord(resolvedType, bigFiveScores, topTypes, userInfo);
+    }
+  };
+
+  const validateInfo = () => {
+    const errs = {};
+    if (!userInfo.fullName.trim()) errs.fullName = "Required";
+    if (!userInfo.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userInfo.email)) errs.email = "Enter a valid email";
+    setInfoErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const dimColors = {
+    openness:          { bg: "#EEF2FF", accent: "#6366F1" },
+    conscientiousness: { bg: "#F0FDF4", accent: "#10B981" },
+    extraversion:      { bg: "#FFF7ED", accent: "#F97316" },
+    agreeableness:     { bg: "#FDF4FF", accent: "#A855F7" },
+    neuroticism:       { bg: "#FFF1F2", accent: "#F43F5E" },
+  };
+  const currentColor = dimColors[currentDim?.id] || { bg: "#F8FAFC", accent: "#6366F1" };
+
+  const typeDescriptions = {
+    ISTJ: "The Reliable Inspector — methodical, dutiful, and precise.",
+    ISTP: "The Tactical Craftsman — analytical, adaptable, and hands-on.",
+    ISFJ: "The Nurturing Guardian — warm, dependable, and attentive.",
+    ISFP: "The Gentle Artist — sensitive, creative, and present-focused.",
+    INFP: "The Idealist Mediator — empathetic, values-driven, and imaginative.",
+    INTJ: "The Strategic Mastermind — visionary, decisive, and systematic.",
+    INTP: "The Logical Architect — curious, objective, and conceptual.",
+    ESTJ: "The Executive Organiser — structured, responsible, and assertive.",
+    ESTP: "The Bold Entrepreneur — energetic, pragmatic, and opportunistic.",
+    ESFJ: "The Caring Host — sociable, loyal, and relationship-oriented.",
+    ESFP: "The Enthusiastic Performer — spontaneous, fun-loving, and observant.",
+    ENTJ: "The Commanding Leader — ambitious, confident, and strategic.",
+    ENTP: "The Inventive Debater — clever, versatile, and idea-driven.",
+    ENFP: "The Inspired Champion — enthusiastic, creative, and people-focused.",
+    INFJ: "The Insightful Counsellor — empathetic, principled, and perceptive.",
+    ENFJ: "The Charismatic Mentor — inspiring, empathetic, and purposeful.",
+  };
+
+  const S = {
+    root: { minHeight: "100vh", background: "linear-gradient(145deg,#F0F4FF 0%,#FAF5FF 50%,#F0F9FF 100%)", display: "flex", alignItems: "center", justifyContent: "center", padding: "32px 16px", fontFamily: "'Inter','Segoe UI',system-ui,sans-serif" },
+    card: { width: "100%", maxWidth: "660px", background: "#fff", borderRadius: "28px", border: "1px solid #E8ECF4", padding: "48px", boxShadow: "0 4px 6px -1px rgba(0,0,0,0.04),0 20px 60px -10px rgba(99,102,241,0.12)" },
+    title: { fontSize: "2.2rem", fontWeight: "800", color: "#0F172A", marginBottom: "12px", letterSpacing: "-0.04em", lineHeight: 1.1 },
+    subtitle: { fontSize: "1rem", color: "#64748B", marginBottom: "36px", lineHeight: 1.7 },
+    btn: { display: "inline-block", padding: "14px 32px", borderRadius: "14px", fontSize: "0.95rem", fontWeight: "600", cursor: "pointer", border: "none", transition: "all 0.2s" },
+    btnP: { background: "linear-gradient(135deg,#6366F1 0%,#8B5CF6 100%)", color: "#fff", boxShadow: "0 4px 20px rgba(99,102,241,0.35)" },
+    btnS: { background: "#F8FAFC", color: "#475569", border: "1.5px solid #E2E8F0" },
+    backBtn: { background: "transparent", border: "none", color: "#94A3B8", fontSize: "0.85rem", cursor: "pointer", padding: "8px 0", marginBottom: "24px", fontWeight: "500" },
+    pill: { display: "inline-block", padding: "5px 14px", borderRadius: "50px", fontSize: "0.72rem", fontWeight: "700", letterSpacing: "0.08em", marginBottom: "18px" },
+    pBar: { height: "5px", borderRadius: "3px", background: "#F1F5F9", marginBottom: "32px", overflow: "hidden" },
+    pFill: { height: "100%", borderRadius: "3px", transition: "width 0.4s ease" },
+    qText: { fontSize: "1.2rem", color: "#1E293B", lineHeight: 1.6, marginBottom: "32px", fontWeight: "500" },
+    lRow: { display: "flex", gap: "8px" },
+    lBtn: { flex: 1, padding: "16px 6px", borderRadius: "14px", border: "1.5px solid #E2E8F0", background: "#FAFAFA", color: "#64748B", cursor: "pointer", fontSize: "0.73rem", textAlign: "center", lineHeight: 1.4, whiteSpace: "pre-line", fontWeight: "500" },
+    cBtn: { width: "100%", padding: "20px 24px", borderRadius: "16px", border: "1.5px solid #E2E8F0", background: "#FAFAFA", color: "#334155", cursor: "pointer", fontSize: "0.95rem", textAlign: "left", marginBottom: "12px", lineHeight: 1.6 },
+    sRow: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" },
+    sBar: { height: "8px", borderRadius: "6px", background: "#F1F5F9", flex: 1, margin: "0 14px", overflow: "hidden" },
+    tCard: { padding: "16px 20px", borderRadius: "16px", border: "1.5px solid #E8ECF4", background: "#FAFBFF", marginBottom: "10px", display: "flex", justifyContent: "space-between", alignItems: "center" },
+    fType: { fontSize: "4rem", fontWeight: "900", letterSpacing: "0.06em", color: "#6366F1", marginBottom: "8px" },
+    input: { width: "100%", padding: "12px 16px", borderRadius: "12px", border: "1.5px solid #E2E8F0", background: "#FAFAFA", color: "#1E293B", fontSize: "0.95rem", outline: "none", boxSizing: "border-box" },
+    inputErr: { borderColor: "#F43F5E", background: "#FFF1F2" },
+    label: { fontSize: "0.72rem", color: "#64748B", letterSpacing: "0.08em", fontWeight: "700", marginBottom: "6px", display: "block" },
+    errMsg: { fontSize: "0.72rem", color: "#F43F5E", marginTop: "4px", fontWeight: "600" },
+    select: { width: "100%", padding: "12px 16px", borderRadius: "12px", border: "1.5px solid #E2E8F0", background: "#FAFAFA", color: "#1E293B", fontSize: "0.95rem", outline: "none", boxSizing: "border-box", cursor: "pointer" },
+  };
+
+  const dimG = { openness: "#6366F1,#818CF8", conscientiousness: "#10B981,#34D399", extraversion: "#F97316,#FBBF24", agreeableness: "#A855F7,#C084FC", neuroticism: "#F43F5E,#FB7185" };
+  const dimL = { openness: "Openness", conscientiousness: "Conscientiousness", extraversion: "Extraversion", agreeableness: "Agreeableness", neuroticism: "Neuroticism" };
+
+  // ── INTRO ───────────────────────────────────────────────────────────────────
+  if (stage === STAGES.INTRO) return (
+    <div style={S.root}>
+      <div style={S.card}>
+        <div style={{ ...S.pill, background: "#EEF2FF", color: "#6366F1" }}>PSYCHOMETRIC ASSESSMENT</div>
+        <h1 style={S.title}>Discover Your<br />Personality Type</h1>
+        <p style={S.subtitle}>This two-stage assessment combines the Big Five personality framework with targeted MBTI funnelling questions to pinpoint your personality type with high precision.</p>
+        <div style={{ display: "flex", gap: "14px", marginBottom: "36px" }}>
+          {[["Stage 1","Big Five Assessment","40 questions across 5 dimensions","#EEF2FF","#6366F1"],["Stage 2","MBTI Funnelling","5 targeted questions to identify your type","#FDF4FF","#A855F7"]].map(([num,title,desc,bg,accent]) => (
+            <div key={num} style={{ flex: 1, padding: "20px", borderRadius: "16px", background: bg, border: `1.5px solid ${accent}22` }}>
+              <div style={{ fontSize: "0.68rem", color: accent, marginBottom: "6px", letterSpacing: "0.1em", fontWeight: "700" }}>{num}</div>
+              <div style={{ fontSize: "0.92rem", color: "#0F172A", fontWeight: "700", marginBottom: "5px" }}>{title}</div>
+              <div style={{ fontSize: "0.78rem", color: "#64748B", lineHeight: 1.5 }}>{desc}</div>
+            </div>
+          ))}
+        </div>
+        <button style={{ ...S.btn, ...S.btnP }} onClick={() => { pushHistory({ stage: STAGES.INTRO }); setStage(STAGES.REGISTER); }}>Begin Assessment →</button>
+      </div>
+    </div>
+  );
+
+  // ── REGISTER ────────────────────────────────────────────────────────────────
+  if (stage === STAGES.REGISTER) {
+    return (
+      <div style={S.root}>
+        <div style={S.card}>
+          <button style={S.backBtn} onClick={() => setStage(STAGES.INTRO)}>← Back</button>
+          <div style={{ ...S.pill, background: "#EEF2FF", color: "#6366F1" }}>PARTICIPANT INFORMATION</div>
+          <h2 style={{ ...S.title, fontSize: "1.7rem", marginBottom: "8px" }}>Before We Begin</h2>
+          <p style={{ ...S.subtitle, marginBottom: "28px" }}>Please fill in your details. This information is used for research purposes only and kept confidential.</p>
+          <div style={{ marginBottom: "16px" }}>
+            <label style={S.label}>FULL NAME</label>
+            <input
+              type="text"
+              value={userInfo.fullName}
+              placeholder="Full Name"
+              autoComplete="name"
+              onChange={e => setUserInfo(v => ({ ...v, fullName: e.target.value }))}
+              style={{ ...S.input, ...(infoErrors.fullName ? S.inputErr : {}) }}
+            />
+            {infoErrors.fullName && <div style={S.errMsg}>⚠ {infoErrors.fullName}</div>}
+          </div>
+          <div style={{ marginBottom: "16px" }}>
+            <label style={S.label}>EMAIL ADDRESS</label>
+            <input
+              type="email"
+              value={userInfo.email}
+              placeholder="Email Address"
+              autoComplete="email"
+              onChange={e => setUserInfo(v => ({ ...v, email: e.target.value }))}
+              style={{ ...S.input, ...(infoErrors.email ? S.inputErr : {}) }}
+            />
+            {infoErrors.email && <div style={S.errMsg}>⚠ {infoErrors.email}</div>}
+          </div>
+          <button style={{ ...S.btn, ...S.btnP, width: "100%", marginTop: "8px" }} onClick={() => { if (validateInfo()) { pushHistory({ stage: STAGES.REGISTER }); setStage(STAGES.BIG_FIVE); } }}>
+            Continue to Assessment →
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── BIG FIVE ────────────────────────────────────────────────────────────────
+  if (stage === STAGES.BIG_FIVE) {
+    const overallQ = dims.slice(0, currentDimIndex).reduce((s, d) => s + d.questions.length, 0) + currentQIndex + 1;
+    const selectedVal = bigFiveAnswers[currentQ?.id];
+    return (
+      <div style={{ ...S.root, background: `linear-gradient(145deg,${currentColor.bg} 0%,#fff 60%,#F8FAFC 100%)` }}>
+        <div style={S.card}>
+          <button style={S.backBtn} onClick={goBack} disabled={history.length === 0}>← Back</button>
+          <div style={{ ...S.pill, background: `${currentColor.accent}18`, color: currentColor.accent }}>{dimL[currentDim.id]} — {overallQ} of {totalBFQuestions}</div>
+          <div style={S.pBar}><div style={{ ...S.pFill, width: `${bfProgress}%`, background: `linear-gradient(90deg,${dimG[currentDim.id]})` }} /></div>
+          <div style={{ display: "flex", gap: "6px", marginBottom: "28px" }}>
+            {dims.map((d, i) => <div key={d.id} style={{ flex: 1, height: "4px", borderRadius: "2px", background: i < currentDimIndex ? currentColor.accent : i === currentDimIndex ? `${currentColor.accent}55` : "#E2E8F0" }} />)}
+          </div>
+          <p style={S.qText}>{currentQ?.text}</p>
+          <div style={S.lRow}>
+            {LIKERT.map(l => (
+              <button key={l.value} style={{ ...S.lBtn, ...(selectedVal === l.value ? { background: `${currentColor.accent}15`, borderColor: currentColor.accent, color: currentColor.accent, fontWeight: "700" } : {}) }} onClick={() => handleBFAnswer(l.value)}>
+                <div style={{ fontSize: "1.1rem", marginBottom: "5px", fontWeight: "700" }}>{l.value}</div>{l.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── RESULTS ─────────────────────────────────────────────────────────────────
+  if (stage === STAGES.RESULTS && bigFiveScores) {
+    return (
+      <div style={S.root}>
+        <div style={S.card}>
+          <button style={S.backBtn} onClick={goBack}>← Back</button>
+          <div style={{ ...S.pill, background: "#ECFDF5", color: "#10B981" }}>STAGE 1 COMPLETE</div>
+          <h2 style={{ ...S.title, fontSize: "1.6rem", marginBottom: "8px" }}>Your Big Five Profile</h2>
+          <p style={{ ...S.subtitle, marginBottom: "28px" }}>Based on your responses, here are your scores across the five personality dimensions.</p>
+          {Object.keys(dimL).map(d => (
+            <div key={d} style={S.sRow}>
+              <div style={{ width: "128px", fontSize: "0.78rem", color: "#64748B", textTransform: "capitalize", fontWeight: "600" }}>{d}</div>
+              <div style={S.sBar}><div style={{ height: "100%", width: `${bigFiveScores[d]}%`, background: `linear-gradient(90deg,${dimG[d]})`, borderRadius: "6px" }} /></div>
+              <div style={{ width: "38px", fontSize: "0.85rem", color: "#0F172A", textAlign: "right", fontWeight: "700" }}>{bigFiveScores[d]}%</div>
+            </div>
+          ))}
+          <div style={{ marginTop: "32px", marginBottom: "8px" }}>
+            <div style={{ fontSize: "0.72rem", color: "#94A3B8", letterSpacing: "0.1em", marginBottom: "14px", fontWeight: "700" }}>TOP 3 PREDICTED TYPES</div>
+            {topTypes.map((t, i) => (
+              <div key={t.type} style={{ ...S.tCard, opacity: 1 - i * 0.18 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+                  <div style={{ width: "32px", height: "32px", borderRadius: "10px", background: i === 0 ? "linear-gradient(135deg,#6366F1,#A855F7)" : "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem", color: i === 0 ? "#fff" : "#94A3B8", fontWeight: "800" }}>{i + 1}</div>
+                  <div>
+                    <div style={{ color: "#0F172A", fontWeight: "800", fontSize: "1rem", letterSpacing: "0.05em" }}>{t.type}</div>
+                    <div style={{ color: "#94A3B8", fontSize: "0.75rem", marginTop: "2px" }}>{typeDescriptions[t.type]}</div>
+                  </div>
+                </div>
+                <div style={{ fontSize: "0.72rem", color: "#CBD5E1", fontWeight: "600" }}>Δ {t.distance.toFixed(1)}</div>
+              </div>
+            ))}
+          </div>
+          <p style={{ fontSize: "0.85rem", color: "#94A3B8", marginBottom: "24px", lineHeight: 1.6 }}>
+            {funnelKey ? `Stage 2 will now help distinguish between ${funnelKey.replace("-", " and ")}.` : "Your top match is highly distinctive. Proceeding to confirm."}
+          </p>
+          <button style={{ ...S.btn, ...S.btnP }} onClick={() => {
+            pushHistory({ stage });
+            if (funnelKey) {
+              setStage(STAGES.FUNNEL);
+            } else {
+              // No ambiguity — top type is the result; save and go straight to FINAL
+              const resolvedType = topTypes[0].type;
+              setFinalType(resolvedType);
+              setStage(STAGES.FINAL);
+              saveParticipantRecord(resolvedType, bigFiveScores, topTypes, userInfo);
+            }
+          }}>Continue to Stage 2 →</button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── FUNNEL ───────────────────────────────────────────────────────────────────
+  if (stage === STAGES.FUNNEL && funnelKey) {
+    const fD = TOOL_DATA.funnelQuestions[funnelKey];
+    const q = fD.questions[currentFunnelQ];
+    const fProg = Math.round((currentFunnelQ / fD.questions.length) * 100);
+    return (
+      <div style={{ ...S.root, background: "linear-gradient(145deg,#F5F3FF 0%,#fff 60%,#FAF5FF 100%)" }}>
+        <div style={S.card}>
+          <button style={S.backBtn} onClick={goBack}>← Back</button>
+          <div style={{ ...S.pill, background: "#F5F3FF", color: "#7C3AED" }}>STAGE 2 — {fD.title}</div>
+          <div style={S.pBar}><div style={{ ...S.pFill, width: `${fProg}%`, background: "linear-gradient(90deg,#6366F1,#A855F7)" }} /></div>
+          <div style={{ fontSize: "0.75rem", color: "#94A3B8", marginBottom: "10px", fontWeight: "500" }}>{fD.description} · Question {currentFunnelQ + 1} of {fD.questions.length}</div>
+          <p style={S.qText}>{q.text}</p>
+          {["a", "b"].map((opt, idx) => (
+            <button key={opt} style={S.cBtn} onClick={() => handleFunnelAnswer(opt)}
+              onMouseEnter={e => { e.currentTarget.style.background = idx === 0 ? "#EEF2FF" : "#FDF4FF"; e.currentTarget.style.borderColor = idx === 0 ? "#6366F1" : "#A855F7"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "#FAFAFA"; e.currentTarget.style.borderColor = "#E2E8F0"; }}>
+              <span style={{ color: idx === 0 ? "#6366F1" : "#A855F7", marginRight: "10px", fontSize: "0.78rem", fontWeight: "800", background: idx === 0 ? "#EEF2FF" : "#FDF4FF", padding: "2px 8px", borderRadius: "6px" }}>{opt.toUpperCase()}</span>
+              {q[opt]}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ── FINAL ────────────────────────────────────────────────────────────────────
+  if (stage === STAGES.FINAL && finalType) {
+    return (
+      <div style={{ ...S.root, background: "linear-gradient(145deg,#F5F3FF 0%,#FAF5FF 50%,#F0F4FF 100%)" }}>
+        <div style={S.card}>
+          <div style={{ ...S.pill, background: "#ECFDF5", color: "#10B981" }}>ASSESSMENT COMPLETE</div>
+          <div style={{ textAlign: "center", padding: "28px 0" }}>
+            <div style={{ fontSize: "0.78rem", color: "#94A3B8", letterSpacing: "0.14em", marginBottom: "14px", fontWeight: "700" }}>YOUR PERSONALITY TYPE IS</div>
+            <div style={S.fType}>{finalType}</div>
+            <p style={{ fontSize: "1.1rem", color: "#475569", marginBottom: "8px", fontStyle: "italic" }}>{typeDescriptions[finalType]}</p>
+          </div>
+          <div style={{ background: "#FAFBFF", borderRadius: "20px", padding: "24px 28px", marginBottom: "28px", border: "1.5px solid #E8ECF4" }}>
+            <div style={{ fontSize: "0.72rem", color: "#94A3B8", letterSpacing: "0.1em", marginBottom: "16px", fontWeight: "700" }}>YOUR BIG FIVE PROFILE</div>
+            {bigFiveScores && Object.keys(dimL).map(d => (
+              <div key={d} style={S.sRow}>
+                <div style={{ width: "118px", fontSize: "0.75rem", color: "#64748B", textTransform: "capitalize", fontWeight: "600" }}>{d}</div>
+                <div style={S.sBar}><div style={{ height: "100%", width: `${bigFiveScores[d]}%`, background: `linear-gradient(90deg,${dimG[d]})`, borderRadius: "6px" }} /></div>
+                <div style={{ width: "38px", fontSize: "0.8rem", color: "#0F172A", textAlign: "right", fontWeight: "700" }}>{bigFiveScores[d]}%</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: "12px", marginBottom: "12px" }}>
+            <button style={{ ...S.btn, ...S.btnP, flex: 1 }} onClick={() => setStage("report")}>⬇ Download Report</button>
+            <button style={{ ...S.btn, background: "#0F172A", color: "#fff", borderRadius: "14px", fontSize: "0.9rem", fontWeight: "700", cursor: "pointer", flex: 1, border: "none", padding: "14px 20px" }}
+              onClick={() => { setAdminLoginInput({ user: "", pass: "" }); setAdminLoginError(""); setStage("admin-login"); }}>⚙ Admin Dashboard</button>
+          </div>
+          <div style={{ display: "flex", gap: "12px" }}>
+            <button style={{ ...S.btn, ...S.btnS, flex: 1 }} onClick={() => {
+              setBigFiveAnswers({}); setBigFiveScores(null); setTopTypes([]); setFunnelKey(null);
+              setFunnelAnswers({}); setCurrentFunnelQ(0); setCurrentDimIndex(0); setCurrentQIndex(0);
+              setFinalType(null); setHistory([]);
+              setUserInfo({ fullName: "", email: "" });
+              setStage(STAGES.INTRO);
+            }}>↺ Restart</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── REPORT VIEW ──────────────────────────────────────────────────────────────
+  if (stage === "report" && finalType && bigFiveScores) {
+    const doPrint = () => {
+      setPrintMode(true);
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => setPrintMode(false), 1000);
+      }, 120);
+    };
+    return (
+      <div style={{ minHeight: "100vh", background: printMode ? "#fff" : "#F8FAFC", fontFamily: "'Inter','Segoe UI',sans-serif" }}>
+        <div style={{ maxWidth: "620px", margin: "0 auto", padding: printMode ? "20px" : "40px 24px" }}>
+          {!printMode && (
+            <div style={{ display: "flex", gap: "10px", marginBottom: "28px" }}>
+              <button style={{ ...S.btn, ...S.btnS, flex: 1 }} onClick={() => setStage(STAGES.FINAL)}>← Back to Results</button>
+              <button style={{ ...S.btn, ...S.btnP, flex: 1 }} onClick={doPrint}>🖨 Print / Save as PDF</button>
+            </div>
+          )}
+          <div style={{ background: "#fff", borderRadius: printMode ? "0" : "20px", padding: "40px", border: printMode ? "none" : "1.5px solid #E2E8F0", boxShadow: printMode ? "none" : "0 4px 24px rgba(0,0,0,0.06)" }}>
+            <div style={{ fontSize: "0.68rem", color: "#10B981", letterSpacing: "0.12em", fontWeight: "700", marginBottom: "10px" }}>ASSESSMENT COMPLETE</div>
+            {userInfo.fullName && <div style={{ fontSize: "0.85rem", color: "#64748B", marginBottom: "8px" }}>Participant: <strong>{userInfo.fullName}</strong></div>}
+            <div style={{ fontSize: "0.72rem", color: "#94A3B8", letterSpacing: "0.12em", fontWeight: "700", marginBottom: "10px" }}>PERSONALITY TYPE</div>
+            <div style={{ fontSize: "3.5rem", fontWeight: "900", color: "#6366F1", letterSpacing: "0.06em", lineHeight: 1, marginBottom: "10px" }}>{finalType}</div>
+            <p style={{ fontSize: "1rem", color: "#475569", fontStyle: "italic", marginBottom: "32px", borderBottom: "1.5px solid #F1F5F9", paddingBottom: "24px" }}>{typeDescriptions[finalType]}</p>
+            <div style={{ fontSize: "0.68rem", color: "#94A3B8", letterSpacing: "0.1em", fontWeight: "700", marginBottom: "16px" }}>BIG FIVE PROFILE</div>
+            {Object.keys(dimL).map(d => (
+              <div key={d} style={{ display: "flex", alignItems: "center", marginBottom: "14px" }}>
+                <div style={{ width: "140px", fontSize: "0.8rem", color: "#475569", fontWeight: "600", textTransform: "capitalize" }}>{d}</div>
+                <div style={{ flex: 1, height: "8px", background: "#F1F5F9", borderRadius: "6px", overflow: "hidden", margin: "0 14px" }}>
+                  <div style={{ height: "100%", width: `${bigFiveScores[d]}%`, background: `linear-gradient(90deg,${dimG[d]})`, borderRadius: "6px" }} />
+                </div>
+                <div style={{ width: "38px", fontSize: "0.82rem", fontWeight: "700", color: "#1E293B", textAlign: "right" }}>{bigFiveScores[d]}%</div>
+              </div>
+            ))}
+            <div style={{ marginTop: "32px", paddingTop: "20px", borderTop: "1.5px solid #F1F5F9", fontSize: "0.72rem", color: "#CBD5E1" }}>
+              Generated: {new Date().toLocaleDateString()} · Psychometric Assessment Tool
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── ADMIN LOGIN ──────────────────────────────────────────────────────────────
+  if (stage === "admin-login") {
+    return (
+      <div style={{ ...S.root, background: "#0F172A" }}>
+        <div style={{ ...S.card, background: "#1E293B", border: "1.5px solid #334155", maxWidth: "400px" }}>
+          <button style={{ background: "transparent", border: "none", color: "#64748B", cursor: "pointer", fontSize: "0.85rem", marginBottom: "20px", padding: 0 }} onClick={() => setStage(finalType ? STAGES.FINAL : STAGES.INTRO)}>← Back</button>
+          <div style={{ textAlign: "center", marginBottom: "32px" }}>
+            <div style={{ width: "52px", height: "52px", borderRadius: "16px", background: "linear-gradient(135deg,#6366F1,#A855F7)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.4rem", margin: "0 auto 16px" }}>⚙</div>
+            <div style={{ fontSize: "0.72rem", color: "#6366F1", letterSpacing: "0.12em", fontWeight: "700", marginBottom: "6px" }}>RESTRICTED ACCESS</div>
+            <h2 style={{ color: "#F1F5F9", fontSize: "1.3rem", fontWeight: "800", margin: 0 }}>Admin Login</h2>
+            <p style={{ color: "#64748B", fontSize: "0.85rem", marginTop: "8px" }}>This area is for administrators only.</p>
+          </div>
+          {[["USERNAME","text","user"],["PASSWORD","password","pass"]].map(([label, type, key]) => (
+            <div key={key} style={{ marginBottom: "16px" }}>
+              <div style={{ fontSize: "0.72rem", color: "#64748B", letterSpacing: "0.08em", fontWeight: "700", marginBottom: "8px" }}>{label}</div>
+              <input type={type} value={adminLoginInput[key]} onChange={e => setAdminLoginInput(v => ({ ...v, [key]: e.target.value }))}
+                onKeyDown={e => { if (e.key === "Enter" && key === "pass") { if (adminLoginInput.user === ADMIN_USER && adminLoginInput.pass === ADMIN_PASS) { setAdminAuthenticated(true); setAdminLoginError(""); setStage("admin"); } else setAdminLoginError("Invalid username or password."); }}}
+                placeholder={`Enter ${label.toLowerCase()}`}
+                style={{ width: "100%", padding: "13px 16px", borderRadius: "12px", border: `1.5px solid ${adminLoginError && key === "pass" ? "#F43F5E" : "#334155"}`, background: "#0F172A", color: "#F1F5F9", fontSize: "0.95rem", outline: "none", boxSizing: "border-box" }} />
+            </div>
+          ))}
+          {adminLoginError && <div style={{ color: "#F43F5E", fontSize: "0.8rem", marginBottom: "16px", fontWeight: "600" }}>⚠ {adminLoginError}</div>}
+          <button style={{ ...S.btn, ...S.btnP, width: "100%", marginTop: "8px" }}
+            onClick={() => { if (adminLoginInput.user === ADMIN_USER && adminLoginInput.pass === ADMIN_PASS) { setAdminAuthenticated(true); setAdminLoginError(""); setStage("admin"); } else setAdminLoginError("Invalid username or password."); }}>
+            Sign In →
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── ADMIN DASHBOARD ──────────────────────────────────────────────────────────
+  if (stage === "admin") {
+    if (!adminAuthenticated) { setStage("admin-login"); return null; }
+    const total = participants.length;
+    const typeCount = participants.reduce((acc, p) => { acc[p.mbtiType] = (acc[p.mbtiType] || 0) + 1; return acc; }, {});
+    const topType = Object.entries(typeCount).sort((a, b) => b[1] - a[1])[0];
+
+
+    return (
+      <div style={{ minHeight: "100vh", background: "#0F172A", fontFamily: "'Inter','Segoe UI',sans-serif", padding: "32px 16px" }}>
+        <div style={{ maxWidth: "960px", margin: "0 auto" }}>
+
+          {/* Header */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "32px", flexWrap: "wrap", gap: "12px" }}>
+            <div>
+              <div style={{ fontSize: "0.72rem", color: "#6366F1", letterSpacing: "0.12em", fontWeight: "700", marginBottom: "6px" }}>ADMIN DASHBOARD</div>
+              <h2 style={{ color: "#F1F5F9", fontSize: "1.8rem", fontWeight: "800", margin: 0 }}>Research Overview</h2>
+            </div>
+            <div style={{ display: "flex", gap: "10px", position: "relative" }}>
+              <button style={{ background: "#10B981", border: "none", color: "#fff", borderRadius: "10px", padding: "11px 20px", cursor: "pointer", fontSize: "0.85rem", fontWeight: "700" }}
+                onClick={() => { const csv = buildCSV(participants); navigator.clipboard.writeText(csv).then(() => setExportMsg("✓ Copied! Paste into Excel or Google Sheets (Ctrl+V / Cmd+V)")).catch(() => setExportMsg("⚠ Copy failed — please try again")); setTimeout(() => setExportMsg(""), 4000); }}>⬇ Export to Excel</button>
+              {exportMsg && <div style={{ position: "absolute", top: "70px", right: "0", background: exportMsg.startsWith("✓") ? "#10B981" : "#F43F5E", color: "#fff", padding: "10px 16px", borderRadius: "10px", fontSize: "0.82rem", fontWeight: "600", whiteSpace: "nowrap", zIndex: 100, boxShadow: "0 4px 16px rgba(0,0,0,0.3)" }}>{exportMsg}</div>}
+              <button style={{ background: "#334155", border: "none", color: "#94A3B8", borderRadius: "10px", padding: "11px 18px", cursor: "pointer", fontSize: "0.85rem", fontWeight: "600" }}
+                onClick={() => { setAdminAuthenticated(false); setStage(finalType ? STAGES.FINAL : STAGES.INTRO); }}>← Log Out</button>
+            </div>
+          </div>
+
+          {/* Stats Cards */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "14px", marginBottom: "28px" }}>
+            {[
+              ["Total Participants", total || "0", "#6366F1"],
+              ["Most Common Type", topType ? `${topType[0]} (${topType[1]})` : "—", "#10B981"],
+            ].map(([label, value, accent]) => (
+              <div key={label} style={{ background: "#1E293B", borderRadius: "16px", padding: "20px", border: `1.5px solid ${accent}33` }}>
+                <div style={{ fontSize: "0.65rem", color: "#64748B", letterSpacing: "0.1em", fontWeight: "700", marginBottom: "10px" }}>{label}</div>
+                <div style={{ color: accent, fontSize: "1rem", fontWeight: "800", wordBreak: "break-word" }}>{value}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Participants Table */}
+          <div style={{ background: "#1E293B", borderRadius: "20px", border: "1.5px solid #334155", overflow: "hidden", marginBottom: "20px" }}>
+            <div style={{ padding: "20px 24px", borderBottom: "1.5px solid #334155" }}>
+              <div style={{ fontSize: "0.72rem", color: "#64748B", letterSpacing: "0.1em", fontWeight: "700" }}>PARTICIPANT RECORDS — {total} entr{total === 1 ? "y" : "ies"}</div>
+            </div>
+            {total === 0 ? (
+              <div style={{ padding: "48px", textAlign: "center", color: "#475569", fontSize: "0.9rem" }}>No participants yet. Records will appear here after users complete the assessment.</div>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" }}>
+                  <thead>
+                    <tr style={{ background: "#0F172A" }}>
+                      {["#","Full Name","Email","MBTI","O%","C%","E%","A%","N%","Date"].map(h => (
+                        <th key={h} style={{ padding: "12px 14px", color: "#64748B", fontWeight: "700", letterSpacing: "0.06em", fontSize: "0.68rem", textAlign: "left", whiteSpace: "nowrap" }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {participants.map((p, i) => (
+                      <tr key={p.id} style={{ borderTop: "1px solid #1E2D3D" }}>
+                        <td style={{ padding: "12px 14px", color: "#475569" }}>{i + 1}</td>
+                        <td style={{ padding: "12px 14px", color: "#F1F5F9", fontWeight: "600", whiteSpace: "nowrap" }}>{p.info?.fullName}</td>
+                        <td style={{ padding: "12px 14px", color: "#64748B", fontSize: "0.75rem" }}>{p.info?.email}</td>
+                        <td style={{ padding: "12px 14px" }}>
+                          <span style={{ background: "#6366F1", color: "#fff", padding: "3px 10px", borderRadius: "6px", fontWeight: "800", fontSize: "0.8rem" }}>{p.mbtiType}</span>
+                        </td>
+                        <td style={{ padding: "12px 14px", color: "#94A3B8" }}>{p.scores?.openness}</td>
+                        <td style={{ padding: "12px 14px", color: "#94A3B8" }}>{p.scores?.conscientiousness}</td>
+                        <td style={{ padding: "12px 14px", color: "#94A3B8" }}>{p.scores?.extraversion}</td>
+                        <td style={{ padding: "12px 14px", color: "#94A3B8" }}>{p.scores?.agreeableness}</td>
+                        <td style={{ padding: "12px 14px", color: "#94A3B8" }}>{p.scores?.neuroticism}</td>
+                        <td style={{ padding: "12px 14px", color: "#475569", whiteSpace: "nowrap" }}>{p.date}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* MBTI Distribution */}
+          {total > 0 && (
+            <div style={{ background: "#1E293B", borderRadius: "20px", border: "1.5px solid #334155", padding: "24px" }}>
+              <div style={{ fontSize: "0.72rem", color: "#64748B", letterSpacing: "0.1em", fontWeight: "700", marginBottom: "16px" }}>MBTI TYPE DISTRIBUTION</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                {Object.entries(typeCount).sort((a, b) => b[1] - a[1]).map(([type, count]) => (
+                  <div key={type} style={{ background: "#0F172A", borderRadius: "10px", padding: "10px 16px", border: "1px solid #334155", textAlign: "center", minWidth: "64px" }}>
+                    <div style={{ color: "#6366F1", fontWeight: "800", fontSize: "0.95rem" }}>{type}</div>
+                    <div style={{ color: "#64748B", fontSize: "0.72rem", marginTop: "2px" }}>{count} ({Math.round(count / total * 100)}%)</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
